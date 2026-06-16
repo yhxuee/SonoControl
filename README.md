@@ -2,7 +2,7 @@
 
 Ultrasound thermal controller — desktop application for driving an FPGA-based ultrasound device while monitoring and controlling temperature via a thermocouple meter.
 
-Current release: **2.0.0**
+Current release: **2.0.1**
 
 ---
 
@@ -373,7 +373,7 @@ sonocontrol --write-config-template sonocontrol_config_template.config
 - The UDP waveform burst sends 4096 individual 8-byte datagrams sequentially. On congested networks this can take tens of milliseconds; keep the FPGA on a direct or isolated Ethernet link.
 - Temperature sampling is limited to 2 Hz by the HH806AU poll cycle (~360 ms per read). Higher `sampling_rate_hz` settings do not increase actual data rate.
 - PID integral windup limit is hardcoded at ±10 (not configurable via the config file). For very slow systems this may be too tight.
-- The EMA coefficient (`α = 0.25`) that smooths the temperature *level* is compile-time constant, not configurable. Adjust in `src/experiment.cpp` if needed. (The separate dT/dt *slope* smoothing window **is** configurable — see `temp_rate_window_s` / `--temp-rate-window` / the PID tab's "Temp smoothing window", default 30 s.)
+- The EMA coefficient (`α = 0.25`) that smooths the temperature *level* is compile-time constant, not configurable. Adjust in `src/experiment.cpp` if needed. (The separate dT/dt *slope* smoothing window **is** configurable — see `temp_rate_window_s` / `--temp-rate-window` / the PID tab's "Temp smoothing window", default 30 s, range 1/sample-rate to 60 s.) The slope is a least-squares fit over that window once it holds ≥3 samples; before then (start-up, or a window too small to hold three samples) it falls back to a plain finite difference over the samples collected so far, so the predictor always has a slope rather than waiting at zero.
 - Cycling mode is only available in Total Duration mode; it is silently disabled in Repeating or Hold-After-Target modes.
 - Auto-save creates files only on clean completion (exit code 0). Manual stops and cutoff events do not trigger auto-save.
 - An experiment sequence continues to the next queued configuration even if the current one ends with an error (e.g. watchdog force-stop or hardware error). To abort the whole sequence in that case, either tick **Abort the rest of the sequence if a configuration fails** in the Sequence dialog before starting, or click the sequence's **■ Stop Sequence** button manually. The safety cutoff fires per-configuration as usual.

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 # Keep VERSION in sync with include/version.hpp (single source of truth for the
 # app version stamped into the GUI About box and the Windows .exe Details tab).
-project(SonoControlCpp VERSION 2.0.0 LANGUAGES CXX)
+project(SonoControlCpp VERSION 2.0.1 LANGUAGES CXX)
 
 # Compile the Windows version resource (VS_VERSIONINFO) into the executables so
 # the .exe Properties -> Details tab shows a real version. RC is a no-op on
@@ -13,6 +13,17 @@ project(SonoControlCpp VERSION 2.0.0 LANGUAGES CXX)
 if (WIN32)
     enable_language(RC)
     set(SONOCONTROL_VERSION_RC "${CMAKE_CURRENT_SOURCE_DIR}/resources/version.rc")
+    # version.rc #includes include/version.hpp, but the MinGW resource compiler
+    # (windres) does not emit a depfile, so Ninja/Make never discover that the
+    # compiled resource depends on version.hpp. Without an explicit dependency,
+    # bumping the version in version.hpp leaves the cached version.rc.obj in
+    # place and the .exe Details tab keeps showing the previous version, even
+    # though the GUI About box (which reads SONOCONTROL_VERSION_STR from the
+    # same header into a normally-recompiled .cpp) updates. Declare the header
+    # dependency so the resource — and therefore the .exe version stamp — is
+    # rebuilt whenever version.hpp changes, keeping the two in lockstep.
+    set_source_files_properties("${SONOCONTROL_VERSION_RC}" PROPERTIES
+        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/version.hpp")
 else()
     set(SONOCONTROL_VERSION_RC "")
 endif()
