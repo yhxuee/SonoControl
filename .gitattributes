@@ -1,0 +1,7 @@
+# Linux packaging assets must use LF line endings regardless of the platform
+# the repo is checked out on. CRLF in a Debian maintainer script (postinst /
+# postrm) or a shell build script breaks dpkg and /bin/sh ("bad interpreter").
+*.sh            text eol=lf
+*.desktop       text eol=lf
+packaging/linux/debian/postinst text eol=lf
+packaging/linux/debian/postrm   text eol=lf

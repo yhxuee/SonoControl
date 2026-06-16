@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=SonoControl
+GenericName=Ultrasound Thermal Controller
+Comment=Drive an FPGA/LAN ultrasound device with temperature monitoring and PID control
+Exec=sonocontrol_gui
+Icon=sonocontrol
+Terminal=false
+Categories=Science;Engineering;Electronics;
+Keywords=ultrasound;thermal;temperature;PID;FPGA;hyus;
+StartupNotify=true

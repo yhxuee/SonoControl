@@ -157,3 +157,54 @@ if (SONOCONTROL_BUILD_GUI)
 endif()
 
 install(TARGETS sonocontrol RUNTIME DESTINATION bin)
+
+# ---------------------------------------------------------------------------
+# Linux desktop integration + Debian (.deb) packaging.
+#
+# Everything below is additive and Linux-only: it is guarded by
+# `UNIX AND NOT APPLE`, so the Windows build never reaches it and its
+# configuration is byte-for-byte unchanged. The assets and helper scripts
+# referenced here live under packaging/linux/. Build a package with
+# packaging/linux/build-deb.sh (which runs cpack -G DEB).
+# ---------------------------------------------------------------------------
+if (UNIX AND NOT APPLE)
+    include(GNUInstallDirs)
+
+    # Application-menu launcher + scalable icon. Only meaningful when the GUI
+    # target was actually built (Qt Widgets present), so it tracks that target.
+    if (SONOCONTROL_BUILD_GUI AND TARGET sonocontrol_gui)
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/sonocontrol.desktop"
+                DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/applications")
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/sonocontrol.svg"
+                DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/apps")
+    endif()
+
+    # CPack -> .deb. Configured only on Linux; the Windows build never includes
+    # CPack here and is therefore unaffected.
+    set(CPACK_PACKAGE_NAME "sonocontrol")
+    set(CPACK_PACKAGE_VENDOR "SonoControl")
+    set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
+        "Ultrasound thermal controller with temperature monitoring and PID control")
+    set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+    set(CPACK_PACKAGE_CONTACT "xsinlron@gmail.com")
+    set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+
+    set(CPACK_GENERATOR "DEB")
+    set(CPACK_DEBIAN_PACKAGE_MAINTAINER "SonoControl <xsinlron@gmail.com>")
+    set(CPACK_DEBIAN_PACKAGE_SECTION "science")
+    set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
+    # Resolve the exact Qt/libc runtime dependencies from the linked binaries
+    # via dpkg-shlibdeps (needs the `file` tool at package time).
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    # Pull in the desktop/icon-theme support used by the maintainer scripts.
+    # (gtk-update-icon-cache ships in libgtk-3-bin; the postinst calls it only
+    # `command -v`-guarded, so it stays a soft recommend, not a hard dep.)
+    set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "desktop-file-utils, hicolor-icon-theme")
+    # Maintainer scripts: refresh desktop/icon caches and print the dialout hint.
+    set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
+        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/debian/postinst"
+        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/debian/postrm")
+    set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+
+    include(CPack)
+endif()
